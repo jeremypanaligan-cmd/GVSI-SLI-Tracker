@@ -2,13 +2,15 @@
  * YtdReport — the year-to-date section of the Executive Overview.
  *
  * The Month-to-Date section answers "how is this month going". This one answers "how is
- * the year going": actual against the plan to date, what is left of the annual target, the
- * pace the remaining months need, and where the year lands if the current pace holds.
+ * the year going": the year-to-date percentage of the annual target, what is left of that
+ * target, the pace the remaining months need, and where the year lands if the pace holds.
  *
  * Two different yardsticks on purpose, and both are labelled:
- *   · the headline is against the **plan to date**, because in September a province at 47%
- *     of its annual target is not failing — it has had eight months
- *   · the bar is against the **annual target**, because that is the number being filled
+ *   · the headline is **YTD against the annual target**, because that is the number being
+ *     filled and the one the year is ultimately judged by
+ *   · the bar beside it is against the **plan to date**, so a mid-year annual percentage is
+ *     read in context — a plan at 47% of its year in September is not failing if it has met
+ *     the eight months behind it
  *
  * The verdict (on pace / behind / critical) is judged on finished months only, so nothing
  * screams on the second day of a month. See computeYtd() in utils/yearTables.js.
@@ -225,12 +227,21 @@ export default function YtdReport({ ytd, plan, planName }) {
   const { overall, monthIndex, months, year } = ytd
   // The year's target plan could not be read, so this section was built from the tracker's own
   // record: every month it holds is here, the annual targets are not. Anything measured against
-  // the year is absent rather than partial (`annualTargetsKnown` in computeYtd) — the
-  // plan-to-date yardstick, which is the headline, needs only the months that have happened.
+  // the year is absent rather than partial (`annualTargetsKnown` in computeYtd). The
+  // plan-to-date figure needs only the months that have happened, so it stays as the fallback.
   const annualTargetKnown = overall.annualTargetKnown !== false
   const planBadge = overall.pctOfPlan != null ? getBadgeStyle(overall.pctOfPlan) : null
   const paceBadge = overall.pace ? getPaceBadgeStyle(overall.pace) : null
-  const annualPct = overall.pct != null ? Math.min(overall.pct, 100) : 0
+  // The annual percentage is the hero; the plan-to-date percentage stays beside it. Without
+  // the year's plan there is no annual target to divide by, so the plan-to-date figure is the
+  // only yardstick left and the hero falls back to it.
+  const showAnnual = annualTargetKnown && overall.pct != null
+  const showPlanToDate = showAnnual && overall.pctOfPlan != null
+  const heroPct = showAnnual ? overall.pct : overall.pctOfPlan
+  const planToDatePct = overall.pctOfPlan != null ? Math.min(overall.pctOfPlan, 100) : 0
+  // The hero's tone follows the finished-month pace verdict, while the plan-to-date bar keeps
+  // the percentage band its own figure earned. They answer two different questions.
+  const heroBadge = paceBadge || planBadge
   const accentText = pc.text || 'text-teal-600 dark:text-teal-400'
 
   const behind = overall.deficit > 0
@@ -265,38 +276,52 @@ export default function YtdReport({ ytd, plan, planName }) {
         </div>
       )}
 
-      {/* Hero: actual against the plan to date */}
+      {/* Hero: YTD against the annual target, with the plan-to-date comparison beside it. */}
       <div className={`relative overflow-hidden rounded-2xl border p-5 mb-3 ${
-        planBadge?.pulse ? 'bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-950/40 dark:to-emerald-900/20 border-emerald-200 dark:border-emerald-800/50'
-          : planBadge?.label === 'LAG' ? 'bg-gradient-to-br from-amber-50 to-amber-100/50 dark:from-amber-950/40 dark:to-amber-900/20 border-amber-200 dark:border-amber-800/50'
+        heroBadge?.pulse ? 'bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-950/40 dark:to-emerald-900/20 border-emerald-200 dark:border-emerald-800/50'
+          : heroBadge?.label === 'LAG' ? 'bg-gradient-to-br from-amber-50 to-amber-100/50 dark:from-amber-950/40 dark:to-amber-900/20 border-amber-200 dark:border-amber-800/50'
             : 'bg-gradient-to-br from-rose-50 to-rose-100/50 dark:from-rose-950/40 dark:to-rose-900/20 border-rose-200 dark:border-rose-800/50'
       }`}>
         <div className={`absolute -top-8 -right-8 w-32 h-32 rounded-full opacity-20 ${
-          planBadge?.pulse ? 'bg-emerald-400' : planBadge?.label === 'LAG' ? 'bg-amber-400' : 'bg-rose-400'
+          heroBadge?.pulse ? 'bg-emerald-400' : heroBadge?.label === 'LAG' ? 'bg-amber-400' : 'bg-rose-400'
         }`} />
 
         <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-2">Against the plan to date</p>
+            <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-2">
+              {showAnnual ? 'YTD performance' : 'Against the plan to date'}
+            </p>
             <div className="flex items-baseline gap-2 flex-wrap">
               <span className={`text-4xl sm:text-5xl font-black tracking-tight ${
-                planBadge?.pulse ? 'text-emerald-600 dark:text-emerald-300'
-                  : planBadge?.label === 'LAG' ? 'text-amber-600 dark:text-amber-300'
+                heroBadge?.pulse ? 'text-emerald-600 dark:text-emerald-300'
+                  : heroBadge?.label === 'LAG' ? 'text-amber-600 dark:text-amber-300'
                     : 'text-rose-600 dark:text-rose-300'
               }`}>
-                {overall.pctOfPlan != null ? overall.pctOfPlan.toFixed(1) : '—'}%
+                {heroPct != null ? heroPct.toFixed(1) : '—'}%
               </span>
-              {planBadge && <Badge {...planBadge} />}
+              {!showAnnual && planBadge && <Badge {...planBadge} />}
               {paceBadge && <Badge {...paceBadge} />}
             </div>
 
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2">
               <span className="font-semibold text-slate-700 dark:text-slate-200">{formatNumber(overall.ytd)}</span> of{' '}
-              <span className="font-semibold text-slate-700 dark:text-slate-200">{formatNumber(overall.planToDate)}</span> planned
-              {' · '}
-              {behind
-                ? <span className="font-semibold text-amber-600 dark:text-amber-400">{formatNumber(overall.deficit)} behind</span>
-                : <span className="font-semibold text-emerald-600 dark:text-emerald-400">{formatNumber(-overall.deficit)} ahead</span>}
+              {showAnnual ? (
+                <>
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">{formatNumber(overall.annualTarget)}</span> annual target
+                  {' · '}
+                  {overall.remaining > 0
+                    ? <span className="font-semibold text-slate-600 dark:text-slate-300">{formatNumber(overall.remaining)} remaining</span>
+                    : <span className="font-semibold text-emerald-600 dark:text-emerald-400">annual target reached</span>}
+                </>
+              ) : (
+                <>
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">{formatNumber(overall.planToDate)}</span> planned
+                  {' · '}
+                  {behind
+                    ? <span className="font-semibold text-amber-600 dark:text-amber-400">{formatNumber(overall.deficit)} behind</span>
+                    : <span className="font-semibold text-emerald-600 dark:text-emerald-400">{formatNumber(-overall.deficit)} ahead</span>}
+                </>
+              )}
             </p>
 
             <p className={`text-[11px] font-semibold mt-1 ${paceBadge?.color || 'text-slate-500 dark:text-slate-400'}`}>
@@ -307,37 +332,45 @@ export default function YtdReport({ ytd, plan, planName }) {
             </p>
           </div>
 
-          {/* Progress bar — against the annual target, the number actually being filled */}
-          <div className="flex-1 max-w-xs">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                {annualTargetKnown ? 'Of annual target' : 'Of annual target — not available'}
-              </span>
-              <span className={`text-xs font-bold ${
-                planBadge?.pulse ? 'text-emerald-600 dark:text-emerald-300'
-                  : planBadge?.label === 'LAG' ? 'text-amber-600 dark:text-amber-300'
-                    : 'text-rose-600 dark:text-rose-300'
-              }`}>
-                {overall.pct != null ? `${overall.pct.toFixed(1)}%` : '—'}
-              </span>
+          {/* The plan-to-date comparison stays, as the context beside the annual figure. */}
+          {showPlanToDate && (
+            <div className="flex-1 max-w-xs">
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <span className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Plan to date
+                  {planBadge && <Badge {...planBadge} />}
+                </span>
+                <span className={`text-xs font-bold ${planBadge?.color || 'text-slate-500 dark:text-slate-400'}`}>
+                  {overall.pctOfPlan != null ? `${overall.pctOfPlan.toFixed(1)}%` : '—'}
+                </span>
+              </div>
+              <div className="w-full h-3 rounded-full bg-white/60 dark:bg-slate-800/60 overflow-hidden shadow-inner">
+                <div
+                  className={`h-full rounded-full transition-all duration-700 ease-out ${
+                    planBadge?.pulse ? 'bg-gradient-to-r from-emerald-500 to-emerald-400'
+                      : planBadge?.label === 'LAG' ? 'bg-gradient-to-r from-amber-500 to-amber-400'
+                        : 'bg-gradient-to-r from-rose-500 to-rose-400'
+                  }`}
+                  style={{ width: planToDatePct + '%' }}
+                />
+              </div>
+              <div className="flex justify-between mt-1">
+                <span className="text-[9px] text-slate-400 dark:text-slate-500">0</span>
+                <span className="text-[9px] text-slate-400 dark:text-slate-500">{formatNumber(overall.planToDate)}</span>
+              </div>
+              <p className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
+                <span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">{formatNumber(overall.ytd)}</span> of{' '}
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">{formatNumber(overall.planToDate)}</span> planned
+                </span>
+                <span className={behind ? 'font-semibold text-amber-600 dark:text-amber-400' : 'font-semibold text-emerald-600 dark:text-emerald-400'}>
+                  {behind
+                    ? `${formatNumber(overall.deficit)} behind`
+                    : `${formatNumber(-overall.deficit)} ahead`}
+                </span>
+              </p>
             </div>
-            <div className="w-full h-3 rounded-full bg-white/60 dark:bg-slate-800/60 overflow-hidden shadow-inner">
-              <div
-                className={`h-full rounded-full transition-all duration-700 ease-out ${
-                  planBadge?.pulse ? 'bg-gradient-to-r from-emerald-500 to-emerald-400'
-                    : planBadge?.label === 'LAG' ? 'bg-gradient-to-r from-amber-500 to-amber-400'
-                      : 'bg-gradient-to-r from-rose-500 to-rose-400'
-                }`}
-                style={{ width: annualPct + '%' }}
-              />
-            </div>
-            <div className="flex justify-between mt-1">
-              <span className="text-[9px] text-slate-400 dark:text-slate-500">0</span>
-              <span className="text-[9px] text-slate-400 dark:text-slate-500">
-                {annualTargetKnown ? formatNumber(overall.annualTarget) : '—'}
-              </span>
-            </div>
-          </div>
+          )}
         </div>
       </div>
 

@@ -6,6 +6,14 @@ All notable changes to the **GVSI SLI Tracker** Progressive Web App are document
 
 ## [Unreleased]
 
+### 📈 YTD performance leads the Year-to-Date section
+
+The Executive Overview's Year-to-Date hero now shows the **YTD percentage of the annual
+target** as its headline, with the finished-month pace badge beside it. The **plan-to-date**
+comparison stays as a smaller bar — actual against the plan through the selected month, with
+its LAG/HIT band and the behind/ahead figure — so the annual number still has the mid-year
+context that makes it fair to read.
+
 ## [1.30.0] — 2026-11-10
 
 ### 🗂️ Past months come from Supabase, the running month from the sheet
