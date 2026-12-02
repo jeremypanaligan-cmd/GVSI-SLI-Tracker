@@ -6,6 +6,8 @@ All notable changes to the **GVSI SLI Tracker** Progressive Web App are document
 
 ## [Unreleased]
 
+## [1.30.1] — 2026-12-02
+
 ### 📈 YTD performance leads the Year-to-Date section
 
 The Executive Overview's Year-to-Date hero now shows the **YTD percentage of the annual
