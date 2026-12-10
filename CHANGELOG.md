@@ -6,6 +6,8 @@ All notable changes to the **GVSI SLI Tracker** Progressive Web App are document
 
 ## [Unreleased]
 
+## [1.30.3] — 2026-12-10
+
 ### 🧭 The archived-month list does not depend on one flagged row
 
 The list the merge reads used to be `sli_mtd` rows where `is_overall_total` is true. A month
