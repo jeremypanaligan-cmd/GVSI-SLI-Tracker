@@ -6,6 +6,18 @@ All notable changes to the **GVSI SLI Tracker** Progressive Web App are document
 
 ## [Unreleased]
 
+### 🗓️ A month archived after a release is not pinned by the service worker
+
+November 2026 was archived to Supabase on 2026-12-06, but stayed missing from the
+Executive MTD picker and the Provincial calendar: the archived-month list the app first
+saw was the one from before the archive, and it kept being answered from the service
+worker's cache. Supabase REST reads are cross-origin GETs whose URLs never change, so the
+generic cache-first branch stored the first answer and returned it for the life of the app
+version, even with `cache: 'no-store'` on the request. Cross-origin requests now go to the
+network; only this origin's own files are cached. The archive is still re-read every load,
+so a month appears on the next refresh after it is archived, with no release and no hard
+refresh.
+
 ## [1.30.1] — 2026-12-02
 
 ### 📈 YTD performance leads the Year-to-Date section

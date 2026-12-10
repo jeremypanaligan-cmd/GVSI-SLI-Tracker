@@ -95,7 +95,16 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // ── Everything else: CACHE-FIRST with NETWORK fallback ──
+  // ── Our own files: CACHE-FIRST with NETWORK fallback ──
+  //
+  // Cross-origin requests are left to the browser on purpose. The archive and year-to-date
+  // reads (Supabase REST) are cross-origin GETs whose URLs never change, so cache-first
+  // pinned their first answer for the life of the app version: the archived-month list kept
+  // naming August to October after November was archived on 2026-12-06, and November stayed
+  // missing from the Executive picker and the Provincial calendar although Postgres held it.
+  // Only this origin's files are ours to cache.
+  if (url.origin !== self.location.origin) return
+
   event.respondWith(cacheFirst(event.request, CACHE_NAME))
 })
 
