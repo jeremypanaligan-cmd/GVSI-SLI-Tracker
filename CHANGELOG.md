@@ -6,6 +6,8 @@ All notable changes to the **GVSI SLI Tracker** Progressive Web App are document
 
 ## [Unreleased]
 
+## [1.30.2] — 2026-12-10
+
 ### 🗓️ A month archived after a release is not pinned by the service worker
 
 November 2026 was archived to Supabase on 2026-12-06, but stayed missing from the
