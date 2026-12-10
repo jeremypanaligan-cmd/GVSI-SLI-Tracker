@@ -6,6 +6,16 @@ All notable changes to the **GVSI SLI Tracker** Progressive Web App are document
 
 ## [Unreleased]
 
+### 🧭 The archived-month list does not depend on one flagged row
+
+The list the merge reads used to be `sli_mtd` rows where `is_overall_total` is true. A month
+whose overall row was missing, or written without the flag, dropped out of the picker and
+the calendar while its figures sat in the table — and once the sheet purged that month there
+was nothing left to fall back on. Every row now names its month, the label is rebuilt from
+`month_key` so the archive and the sheet use the same name, and an empty MTD read falls back
+to `sli_monthly`'s months. A month still appears only when its rows actually load, so a
+failed read is never mistaken for an empty month.
+
 ## [1.30.2] — 2026-12-10
 
 ### 🗓️ A month archived after a release is not pinned by the service worker

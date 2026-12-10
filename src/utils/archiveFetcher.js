@@ -238,6 +238,27 @@ function rawRowsAndObjects(rows) {
 // ── Readers ──────────────────────────────────────────────────────────────────
 
 /**
+ * One entry per month, oldest first, from rows that repeat the month once per area.
+ *
+ * The label is rebuilt from `month_key` whenever the key is well formed. The merge drops a
+ * sheet section by comparing labels, so the archive and the sheet have to name a month the
+ * same way — a stored "Nov 2026" would otherwise leave the sheet's "November 2026" beside
+ * it in the merged list.
+ */
+function uniqueArchivedMonths(rows) {
+  const byKey = new Map()
+  for (const row of rows || []) {
+    const key = String(row?.month_key || '').trim()
+    if (!key || byKey.has(key)) continue
+    const label = /^\d{4}-\d{2}$/.test(key)
+      ? monthKeyToLabel(key)
+      : String(row?.month_label || key).trim()
+    byKey.set(key, { month_key: key, month_label: label })
+  }
+  return [...byKey.values()]
+}
+
+/**
  * The archived month list, oldest first. Drives the month picker, the MoM delta and
  * the decision about which months the sheet no longer needs to supply.
  *
@@ -260,10 +281,24 @@ export async function fetchArchivedMonths(planId, { force = false } = {}) {
   // only the fallback when the read fails.
 
   try {
-    const months = await supabaseGet(
-      `sli_mtd?plan=eq.${planId}&is_overall_total=eq.true` +
-      '&select=month_key,month_label&order=month_key.asc'
+    // Every row names its month, not just the overall-total one. Asking for the flag meant a
+    // month whose overall row was missing, or written without the flag, dropped out of the
+    // list while its figures sat in the table — and once the sheet purged that month there
+    // was nothing left to fall back on.
+    const rows = await supabaseGet(
+      `sli_mtd?plan=eq.${planId}&select=month_key,month_label&order=month_key.asc`
     )
+    let months = uniqueArchivedMonths(rows)
+
+    // A second table names the same months. An empty MTD read therefore does not mean an
+    // empty archive: the Monthly Progress rows still say which months are held, and the
+    // per-month reads below decide whether their figures actually arrive.
+    if (!months.length) {
+      const progressRows = await supabaseGet(
+        `sli_monthly?plan=eq.${planId}&select=month_key,month_label&order=month_key.asc`
+      )
+      months = uniqueArchivedMonths(progressRows)
+    }
     // Same rule one level up: an empty list is reported but not remembered. It is cheap to
     // ask again, and remembering an empty archive would hide every archived month — which
     // reads in the app exactly like "the sheet purged them and nothing replaced them".

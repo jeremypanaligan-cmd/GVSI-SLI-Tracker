@@ -73,7 +73,7 @@ export function recordSheetRead(planId, patch) {
   notify()
 }
 
-/** The archived month list (`sli_mtd` where is_overall_total) that drives the merge. */
+/** The archived month list (every `sli_mtd` row's month) that drives the merge. */
 export function recordArchiveIndex(planId, patch) {
   const current = entry(planId)
   const archive = current.archive || { index: null, months: {} }
